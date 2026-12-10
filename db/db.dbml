@@ -1,0 +1,47 @@
+Table users{
+  id integer [primary key]
+  name string
+  email string
+  password string
+  role integer  [not null]
+}
+
+Table role{
+  id integer [primary key]
+  name string [not null]
+}
+
+Table project{
+  id integer [primary key]
+  name string [not null]
+}
+
+Table Task{
+  id integer [primary key]
+  title string
+  description string
+  created_on datetime
+  updated_on datetime
+  due_on datetime
+  project_id integer
+  status integer
+  user_id integer [not null]
+}
+
+Table status{
+  id integer [primary key]
+  name string
+}
+
+
+
+
+Ref: "role"."id" <? "users"."role"
+
+Ref: "users"."id" <? "Task"."user_id"
+
+
+
+Ref: "project"."id" ?<? "Task"."project_id"
+
+Ref: "status"."id" ?<? "Task"."status"

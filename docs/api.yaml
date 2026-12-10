@@ -1,0 +1,571 @@
+openapi: 3.0.3
+info:
+  title: rest API
+  description: Sample API for the rest service.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local development (docker compose or make run)
+tags:
+  - name: roles
+    description: Create, list, fetch and update roles
+  - name: tasks
+    description: Create, list, fetch, update and delete tasks
+paths:
+  /hello:
+    get:
+      summary: Get a greeting
+      operationId: getHello
+      responses:
+        "200":
+          description: Greeting returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+              example:
+                message: hello from rest
+        "405":
+          description: Method not allowed (only GET is supported)
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: method not allowed
+  /auth:
+    post:
+      summary: authenticate
+      description: send a post request to get jwt token, will be used for other api for request
+      operationId: auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthBody"
+            example:
+              email: irsyad@souqa.com
+              password: testirsyaddev
+      responses:
+        "201":
+          description: Success Auth
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+              example:
+                message: successfully authenticate
+                token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30
+                expired_on: 1796867159
+        "400":
+          description: Invalid JSON or missing message field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: email is required
+        "403":
+          description: Invalid login details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid login details
+  /role:
+    post:
+      summary: create role
+      description: for admin to create role, FYI should be run by migration only admin can create role
+      operationId: role
+      tags:
+        - roles
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Role"
+      responses:
+        "201":
+          description: Role created
+          content:
+            application/json:
+              example:
+                success: true
+                message: role created
+        "400":
+          description: Invalid JSON or missing message field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: name is required
+        "403":
+          description: Invalid access for this action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorPrivileges"
+    get:
+      summary: fetch all roles
+      operationId: listRoles
+      tags:
+        - roles
+      description: Returns every role. Use the id to reference a role.
+      responses:
+        "200":
+          description: List of roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Role"
+              example:
+                - id: 12
+                  name: Admin
+                - id: 13
+                  name: Qa
+        "405":
+          description: Method not allowed (only GET is supported)
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: method not allowed
+        "403":
+          description: Invalid access for this action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorPrivileges"
+  /role/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Role id
+        schema:
+          type: integer
+        example: 12
+    get:
+      summary: fetch one role
+      operationId: getRole
+      tags:
+        - roles
+      description: Returns a single role by id.
+      responses:
+        "200":
+          description: Role found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+              example:
+                id: 12
+                name: Admin
+        "404":
+          description: Role not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: role not found
+    put:
+      summary: update role
+      operationId: updateRole
+      tags:
+        - roles
+      description: Replaces the name of an existing role. Only admin can update roles.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              success: true
+              message: roles updated
+      responses:
+        "200":
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+              example:
+                id: 12
+                name: Qa Lead
+        "400":
+          description: Invalid JSON or missing name field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: name is required
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid token
+        "403":
+          description: Invalid access for this action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorPrivileges"
+        "404":
+          description: Role not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: role not found
+  /task:
+    get:
+      summary: list tasks
+      operationId: listTasks
+      description: Returns every task.
+      tags:
+        - tasks
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+              example:
+                - id: 1
+                  title: Write API docs
+                  description: |
+                    Document the task endpoints:
+                    - List tasks
+                    - Create task
+                    - Update task
+                  created_on: "2026-12-10T09:00:00Z"
+                  updated_on: "2026-12-10T09:00:00Z"
+                  due_on: "2026-12-15T17:00:00Z"
+                  project_id: 1
+                  status: 1
+                  user_id: 12
+    post:
+      summary: create task
+      operationId: createTask
+      description: Creates a task. Only signed-in users can create tasks.
+      tags:
+        - tasks
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+            example:
+              title: Write API docs
+              description: |
+                Document the task endpoints:
+                - List tasks
+                - Create task
+                - Update task
+              due_on: "2026-12-15T17:00:00Z"
+              project_id: 1
+              status: 1
+              user_id: 12
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+              example:
+                id: 1
+                title: Write API docs
+                description: |
+                  Document the task endpoints:
+                  - List tasks
+                  - Create task
+                  - Update task
+                created_on: "2026-12-10T09:00:00Z"
+                updated_on: "2026-12-10T09:00:00Z"
+                due_on: "2026-12-15T17:00:00Z"
+                project_id: 1
+                status: 1
+                user_id: 12
+        "400":
+          description: Invalid JSON or missing user_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: user_id is required
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid token
+  /task/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Task id
+        schema:
+          type: integer
+        example: 1
+    get:
+      summary: fetch one task
+      operationId: getTask
+      description: Returns a single task by id.
+      tags:
+        - tasks
+      responses:
+        "200":
+          description: Task found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+              example:
+                id: 1
+                title: Write API docs
+                description: |
+                  Document the task endpoints:
+                  - List tasks
+                  - Create task
+                  - Update task
+                created_on: "2026-12-10T09:00:00Z"
+                updated_on: "2026-12-10T09:00:00Z"
+                due_on: "2026-12-15T17:00:00Z"
+                project_id: 1
+                status: 1
+                user_id: 12
+        "404":
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: task not found
+    put:
+      summary: update task
+      operationId: updateTask
+      description: Replaces the fields of an existing task. Only signed-in users can update tasks.
+      tags:
+        - tasks
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+            example:
+              title: Write API docs v2
+              description: |
+                Document the task endpoints and errors:
+                - List tasks
+                - Create task
+                - Update task
+                - Delete task
+              due_on: "2026-12-16T17:00:00Z"
+              project_id: 1
+              status: 2
+              user_id: 12
+      responses:
+        "200":
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+              example:
+                id: 1
+                title: Write API docs v2
+                description: |
+                  Document the task endpoints and errors:
+                  - List tasks
+                  - Create task
+                  - Update task
+                  - Delete task
+                created_on: "2026-12-10T09:00:00Z"
+                updated_on: "2026-12-10T12:30:00Z"
+                due_on: "2026-12-16T17:00:00Z"
+                project_id: 1
+                status: 2
+                user_id: 12
+        "400":
+          description: Invalid JSON or missing user_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: user_id is required
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid token
+        "404":
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: task not found
+    delete:
+      summary: delete task
+      operationId: deleteTask
+      description: Deletes a task. Only signed-in users can delete tasks.
+      tags:
+        - tasks
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Task deleted (no content)
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid token
+        "404":
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: task not found
+
+components:
+  schemas:
+    AuthBody:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 280
+          example: irsyad@souqa.com
+        password:
+          type: string
+          minLength: 1
+          maxLength: 280
+          example: testirsyaddev
+    Role:
+      type: object
+      required:
+        - name
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          example: 12
+        name:
+          type: string
+          minLength: 1
+          maxLength: 280
+          example: Qa
+
+    TaskInput:
+      type: object
+      required:
+        - user_id
+      properties:
+        title:
+          type: string
+          maxLength: 280
+          example: Write API docs
+        description:
+          type: string
+          example: Document the task endpoints
+        due_on:
+          type: string
+          format: date-time
+          example: "2026-12-15T17:00:00Z"
+        project_id:
+          type: integer
+          nullable: true
+          description: References project.id
+          example: 1
+        status:
+          type: integer
+          description: References status.id
+          example: 1
+        user_id:
+          type: integer
+          description: References users.id
+          example: 12
+    Task:
+      allOf:
+        - $ref: "#/components/schemas/TaskInput"
+        - type: object
+          properties:
+            id:
+              type: integer
+              readOnly: true
+              example: 1
+            created_on:
+              type: string
+              format: date-time
+              readOnly: true
+              example: "2026-12-10T09:00:00Z"
+            updated_on:
+              type: string
+              format: date-time
+              readOnly: true
+              example: "2026-12-10T09:00:00Z"
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: message is required
+    ErrorPrivileges:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: invalid privileges
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
