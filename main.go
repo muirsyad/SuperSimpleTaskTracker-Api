@@ -1,34 +1,103 @@
 package main
 
 import (
-	"encoding/json"
-	"log"
+	"context"
+	"database/sql"
+	"fmt"
 	"net/http"
 	"os"
+	"rest/internal/handler"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/joho/godotenv"
 )
 
 type message struct {
 	Message string `json:"message"`
 }
 
-func helloHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
+// modal class
+type role struct {
+	id   int
+	name string
+}
+
+type project struct {
+	id   int
+	name string
+}
+
+type status struct {
+	id   int
+	name string
+}
+
+type users struct {
+	id       int
+	name     string
+	email    string
+	password string
+	role     string
+}
+
+type task struct {
+	id          int
+	title       string
+	description string
+	dueOn       int
+	projectId   int
+	status      int
+	userId      int
+}
+
+type authPayload struct {
+	Email    string
+	Password string
+}
+
+type messageResponse struct {
+	Message string `json:"message"`
+}
+
+func loadEnv() {
+	if err := godotenv.Load(); err != nil {
+		fmt.Println("missing env")
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(message{Message: "hello from rest"})
 }
 
 func main() {
+
+	loadEnv()
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
+	db, ok := os.LookupEnv("DATABASE_URL")
+	if !ok {
+		fmt.Println("DATABASE_URL is not set")
+	}
+	fmt.Println(db)
+	db2, err := sql.Open("pgx", db)
+	if err != nil {
+		fmt.Println("got error nigga")
+		fmt.Println(err)
+	}
+	fmt.Println(db2)
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /hello", helloHandler)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
 
-	log.Printf("listening on :%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	if err := db2.PingContext(ctx); err != nil {
+		fmt.Println("database ping failed:", err)
+	} else {
+		fmt.Println("database connected")
+	}
+	r := chi.NewRouter()
+
+	r.Post("/auth", handler.AuthHandler)
+
+	http.ListenAndServe(":"+port, r)
 }

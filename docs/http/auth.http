@@ -1,0 +1,9 @@
+@baseurl=http://localhost:8080
+
+POST {{baseurl}}/auth HTTP/1.1
+content-type: application/json
+
+{
+    "email": "irsyad@mail.com",
+    "password": "micadppp"
+}

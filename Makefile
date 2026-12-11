@@ -24,8 +24,17 @@ test: ## Run Go tests
 up: ## Start the stack with docker compose (build + detached)
 	docker compose up -d --build
 
+up log: ## Start the stack with docker compose (build + detached)
+	docker compose up --build
+
 down: ## Stop and remove the docker compose stack
 	docker compose down
+	
+down-v: ## Stop and remove the docker compose stack
+	docker compose down -v
+
+restart: ## Stop and remove the docker compose stack
+	docker compose restart
 
 logs: ## Follow docker compose logs
 	docker compose logs -f
