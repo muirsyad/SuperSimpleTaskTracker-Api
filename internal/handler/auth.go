@@ -13,7 +13,7 @@ type authPayload struct {
 	Password string
 }
 
-func AuthHandler(w http.ResponseWriter, r *http.Request) {
+func (a *App) AuthHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		log.Printf("error dude fuck")
 		return

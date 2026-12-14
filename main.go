@@ -1,13 +1,11 @@
 package main
 
 import (
-	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
 	"os"
 	"rest/internal/handler"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -66,7 +64,6 @@ func loadEnv() {
 		fmt.Println("missing env")
 	}
 }
-
 func main() {
 
 	loadEnv()
@@ -79,6 +76,7 @@ func main() {
 	if !ok {
 		fmt.Println("DATABASE_URL is not set")
 	}
+
 	fmt.Println(db)
 	db2, err := sql.Open("pgx", db)
 	if err != nil {
@@ -86,18 +84,14 @@ func main() {
 		fmt.Println(err)
 	}
 	fmt.Println(db2)
+	app := &handler.App{
+		DB: db2}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	if err := db2.PingContext(ctx); err != nil {
-		fmt.Println("database ping failed:", err)
-	} else {
-		fmt.Println("database connected")
-	}
 	r := chi.NewRouter()
 
-	r.Post("/auth", handler.AuthHandler)
+	r.Post("/auth", app.AuthHandler)
+
+	r.Post("/role", app.CreateRoleHandler)
 
 	http.ListenAndServe(":"+port, r)
 }
