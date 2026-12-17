@@ -1,8 +1,27 @@
 @baseurl=http://localhost:8080
+@roleId=45
 
 POST {{baseurl}}/role HTTP/1.1
 content-type: application/json
 
 {
-    "name": "Tech"
+    "name": "Marketing(Production)"
 }
+
+
+###
+
+GET {{baseurl}}/role HTTP/1.1
+content-type: application/json
+
+###
+
+### get one role by id
+
+GET {{baseurl}}/role/48 HTTP/1.1
+content-type: application/json
+
+###
+
+DELETE {{baseurl}}/role/48 HTTP/1.1
+content-type: application/json

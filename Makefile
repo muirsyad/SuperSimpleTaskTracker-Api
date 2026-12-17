@@ -44,7 +44,8 @@ get: ## Send a simple GET request to /hello
 
 clean: ## Remove build output
 	rm -rf bin
-
+db-ssh: ## ssh db , its for local check only
+	docker exec -it rest-db psql -U rest -d rest
 migrate-up: ## Apply all pending database migrations
 	$(GOOSE) -dir $(MIGRATIONS) postgres "$(DB_URL)" up
 

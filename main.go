@@ -90,8 +90,12 @@ func main() {
 	r := chi.NewRouter()
 
 	r.Post("/auth", app.AuthHandler)
-
+	//role api
+	r.Get("/role", app.GetRoleHandler)
+	r.Get("/role/{id}", app.GetRoleByIdHandler)
 	r.Post("/role", app.CreateRoleHandler)
+	r.Patch("/role", app.CreateRoleHandler)
+	r.Delete("/role/{id}", app.DeleteRoleHandler)
 
 	http.ListenAndServe(":"+port, r)
 }
